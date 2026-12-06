@@ -6,7 +6,7 @@ ionospheric magnetic source from a 29-station global magnetometer array, using a
 multi-task feedforward neural network. It was split out of the original monolithic
 notebook (`Copy of Strider_Settgast_Project_1.ipynb`, kept in the parent `Downloads` folder).
 
-Repo support files: `README.md` (human landing page), `requirements.txt` (pinned env,
+Repo support files: `README.md` (landing page), `requirements.txt` (pinned env,
 Python 3.12), `.gitignore` (excludes `*.pt`/`*.db` artifacts), `L058.txt` (29-station
 sensor input), `Settgast_Project1_Report.md` (written report).
 

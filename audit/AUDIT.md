@@ -1,6 +1,6 @@
 # Audit of the forward-map ambiguity analysis
 
-December 2026. An outside check of the finished MTH 5320 Project 1 study, done at Strider's request before the work is cited in applications. **No notebook, output, checkpoint, figure, README text or report text is changed by this audit.** The only additions are this file and `audit/forward_map_audit.py`, which reproduces every number below on a CPU in about 10 seconds:
+December 2026. An outside check of the finished MTH 5320 Project 1 study, done at Strider's request before the work is cited in applications. **No notebook, output, checkpoint, figure, README text or report text is changed by this audit.** The only additions are this file and `audit/forward_map_audit.py`, which reproduces every number below on a CPU in about a minute:
 
 ```
 python audit/forward_map_audit.py
@@ -14,7 +14,7 @@ The saved numbers are correct. Every per-type median, RMSE and accuracy in the R
 
 The **interpretation** needs correcting in three places:
 
-1. The dipole failure is explained by signal-to-noise, not by moment ambiguity. At the simulator's moment range, every dipole reading is about 1,000 times below the noise floor. When the dipole moment is scaled up so its signal-to-noise ratio matches the monopoles', a dipole with a completely unknown moment is about as localizable as a monopole by the notebook's own test.
+1. Moment ambiguity is real in this simulation, but it is not what produced the ~8,300 km dipole error. At equal signal strength, the region of the shell consistent with a dipole reading is 1.5–2× larger than for a monopole; that extra spread is the unknown moment. In the experiments as run, though, every dipole reading is about 1,000 times below the noise floor, so the network received no dipole information and the moment effect could not show. The fair framing is "real but secondary, and masked by low signal in these runs".
 2. The 68% "compatible fraction" for dipoles is an artifact of how the test was written. With the test done as described in the prose, the answer is 100% of the shell, and an empty sky (no source at all) also fits every dipole reading.
 3. The Experiment 4 dipole predictions are not random shell points. All 5,647 of them are one fixed point on the inner edge of the shell. The 4R/3 match is a coincidence of statistics.
 
@@ -33,7 +33,7 @@ The SNR values are typed into a `print` string in cell 30, not computed there. T
 
 ## Confirmed errors
 
-### E1. The "moment ambiguity" attribution is not supported. SNR is the binding constraint.
+### E1. Moment ambiguity is real, but low signal-to-noise is what limited dipoles in these runs.
 
 Section 6.3 compares a monopole at SNR ≈ 5 with a dipole at SNR ≈ 0.001. The two source types differ in both falloff and number of free parameters, *and* in SNR by a factor of about 4,000. So the comparison cannot say which difference causes the failure. Scaling only the dipole moment separates them (300 references each, compatible fraction is the share of 1,500 candidate shell positions that pass):
 
@@ -48,11 +48,25 @@ Section 6.3 compares a monopole at SNR ≈ 5 with a dipole at SNR ≈ 0.001. The
 
 (Column: "feasible in prior", defined in E2. Notebook as written gives the same 0.5% at ×4,000.)
 
-At matched SNR, a dipole whose direction and magnitude are both unknown is pinned about as tightly as a monopole. The three extra moment parameters cost little with 87 measurements. What the dipole readings lack is signal.
+Comparing the two types at the same SNR, reading by reading, isolates the effect of the unknown moment. Each reference reading is rescaled to an exact SNR, and the strength prior is removed so only the residual test applies (300 references per cell):
+
+| SNR | Monopole: share of shell consistent (mean) | Dipole: share (mean) | Monopole: width of consistent region (median, deg) | Dipole: width (median, deg) | Dipole / monopole |
+|---|---|---|---|---|---|
+| 2 | 3.23% | 4.78% | 22.2 | 32.0 | 1.48 |
+| 3 | 1.31% | 1.99% | 12.5 | 19.0 | 1.53 |
+| 5 | 0.40% | 0.64% | 7.0 | 10.0 | 1.61 |
+| 10 | 0.07% | 0.11% | 3.9 | 4.4 | 1.75 |
+| 20 | 0.01% | 0.02% | 1.8 | 2.3 | 1.91 |
+
+("Width" is the largest angle between the true position and any consistent candidate.)
+
+So the unknown moment does make dipoles harder to locate: at every tested SNR the consistent region is about 1.5–2× larger, and wider, than for a monopole. This is the moment ambiguity the report describes, and it is real in this simulator. It is a modest effect, though. It does not stop localization once the signal is above the noise.
+
+In the experiments as run, the dipole signal is about 1,000× below the noise floor. The network therefore received no dipole information at all (E3), and the moment effect never had a chance to show. The ~8,300 km dipole error measures the missing signal, not the moment ambiguity. The report's statement that the residual error is "dominated by dipole moment ambiguity" should become: moment ambiguity is present and measurable, but in these runs it was masked by low signal.
 
 Why the gap exists: positions are in km while μ₀/4π = 10⁻⁷ is SI. With that mix the dipole value comes out numerically in nanotesla, and σ = 0.01 is 10 pT. A 10¹²–10¹⁴ A·m² dipole at 800–3,100 km gives about 10⁻⁴ nT at the stations. Giving the monopole "charge" the same number as the dipole moment is a free choice with no physical tie between the two, so the SNR gap between types is a design setting, not a consequence of 1/r² versus 1/r³. The code comment in Section 2 ("Scale moments up drastically so the field isn't wiped out by 1/r^3") shows the intent was the opposite of what happened.
 
-Affected text: README "Key finding" ("because their inverse problem is limited by moment ambiguity"); report Abstract, §5.3 "Net interpretation", §6.1, §6.3 closing paragraph, §7.2, §7.4, §8 item 4, and the Future Work paragraph ("target the moment ambiguity directly").
+Affected text (attribution only; the existence of moment ambiguity is fine): README "Key finding" ("because their inverse problem is limited by moment ambiguity"); report Abstract, §5.3 "Net interpretation", §6.1, §6.3 closing paragraph, §7.2, §7.4, §8 item 4, and the Future Work paragraph ("target the moment ambiguity directly").
 
 ### E2. The 68% figure measures the strength filter, not ambiguity.
 
@@ -92,13 +106,13 @@ Affected text: README "Source type is recoverable … The 1/r² and 1/r³ patter
 
 The report is the June 22 course submission. These suggestions are for the README and any corrected version, not for the original.
 
-- README Key finding: "…dipole sources sit at a median of ~8,300 km… because, at the simulated moment range, every dipole reading is about 1,000× below the sensor noise. The network outputs one fixed position for every dipole. A follow-up check shows that with dipole signal raised to monopole levels, an unknown moment does not by itself prevent localization (see `audit/AUDIT.md`)."
+- README Key finding: "…dipole sources sit at a median of ~8,300 km… because, at the simulated moment range, every dipole reading is about 1,000× below the sensor noise. The network outputs one fixed position for every dipole. At matched signal strength the unknown moment roughly doubles the region of the shell consistent with a reading, so moment ambiguity is real but secondary here (see `audit/AUDIT.md`)."
 - README forward-map paragraph: replace "consistent with most of the shell (median about 68%)" with "consistent with the whole shell, and with no source at all", and keep the monopole figure as "a small slice for most readings (median about 0.4%), but much more for faint ones".
 - README classification sentence: "The classifier separates readings with a detectable field from readings without one; the monopoles it misses are the faint ones."
 - Experiment 4 paragraph: "Forcing every prediction onto the shell moves the hedge to the nearest shell point: every dipole is placed at one point on the inner edge, and the error (median 10,977 km) matches the distance from that point to random sources (10,956 km)."
 
 ## Uncertainties
 
-- The matched-SNR result uses the notebook's own threshold test and candidate grid. It shows that moment ambiguity is *not the main* limit. It does not prove a dipole is fully identifiable. A finer grid or a likelihood analysis could show residual moment–position trade-offs at moderate SNR.
+- The matched-SNR comparison uses the notebook's own threshold test and a 1,500-point candidate grid. It shows moment ambiguity is present but modest (1.5–2×). A finer grid or a likelihood (Cramér–Rao) analysis would measure the moment–position trade-off more precisely.
 - No model was retrained at matched SNR. Whether the network would localize dipoles at higher moments is a prediction, not a result.
-- Not checked here: whether the CV, Brag Document, website or statements of purpose repeat the "moment ambiguity" or "68%" claims. If they do, they inherit E1–E4.
+- CV check (Dec 16, Drive PDFs only, not Overleaf): no CV uses "moment ambiguity". The Dec 15 Bredesen CV states the 68% figure (see E2). The general CV and Brag Document are accurate as written.

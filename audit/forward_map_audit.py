@@ -5,7 +5,7 @@ or checkpoint. It loads the simulator, model and scoring code straight from
 05_Analysis.ipynb (exec of those cells), so it tests the code as committed.
 
 Run from the repository root:  python audit/forward_map_audit.py
-Needs numpy, pandas, torch, scikit-learn. CPU is enough (about 10 s).
+Needs numpy, pandas, torch, scikit-learn. CPU is enough (about a minute).
 """
 import json
 import os
@@ -105,6 +105,41 @@ for name, st, k in cases:
                  "feasible in prior (median)": d.feasible_in_prior.median(),
                  "feasible in prior (mean)": d.feasible_in_prior.mean()})
 print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+# ---- 2b. Dipole vs monopole at exactly matched SNR (isolates the unknown moment)
+cand = g["cand"]
+u_c = cand / np.linalg.norm(cand, axis=1, keepdims=True)
+
+
+def at_snr(stype, target, n=300, seed=11):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for _ in range(n):
+        p0 = shell(1, rng)[0]
+        d = rng.standard_normal(3)
+        d /= np.linalg.norm(d)
+        B = sim.compute_fields(p0, d * rng.uniform(LO, HI), stype)
+        B = B * (target * NF / np.linalg.norm(B))  # rescale to the exact SNR
+        if stype == SourceType.DIPOLE:
+            M = np.einsum("jab,b->ja", pinv_all, B)
+            res = np.linalg.norm(B - np.einsum("jfa,ja->jf", A_all, M), axis=1)
+        else:
+            q = np.clip((a_all @ B) / aa, 0, None)
+            res = np.linalg.norm(B - q[:, None] * a_all, axis=1)
+        ok = res < NF
+        u0 = p0 / np.linalg.norm(p0)
+        ang = np.degrees(np.arccos(np.clip(u_c[ok] @ u0, -1, 1)))
+        rows.append((ok.mean(), ang.max() if ok.any() else np.nan))
+    return np.array(rows)
+
+
+print("\n=== Audit A2: matched SNR, residual test only (300 references each) ===")
+print("SNR | mono mean%  width deg | dip mean%  width deg | dip/mono")
+for s in (2, 3, 5, 10, 20):
+    mo, di = at_snr(SourceType.MONOPOLE, s), at_snr(SourceType.DIPOLE, s)
+    print(f"{s:3d} | {mo[:, 0].mean() * 100:6.2f} {np.nanmedian(mo[:, 1]):6.1f} | "
+          f"{di[:, 0].mean() * 100:6.2f} {np.nanmedian(di[:, 1]):6.1f} | "
+          f"{di[:, 0].mean() / max(mo[:, 0].mean(), 1e-9):.2f}")
 
 # ---- 3. Checkpoints on the seed-123 clean test set -----------------------------
 import torch  # noqa: E402

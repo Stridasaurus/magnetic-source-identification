@@ -59,7 +59,7 @@ train/val split (`random_state=42`), `torch.manual_seed(42)`, and the Optuna sam
 (`TPESampler(seed=42)`) are all seeded, so the search is reproducible from a clean run;
 metrics may still vary slightly due to GPU floating-point nondeterminism.
 
-## Key facts / conventions (so edits stay consistent)
+## Key facts / conventions
 
 - **Source shell:** sources sit on a spherical shell at **800–3,100 km** altitude above
   Earth's surface (geocentric radii 7,171–9,471 km). Code: `min_alt = EARTH_RADIUS + 800`,
@@ -78,16 +78,12 @@ metrics may still vary slightly due to GPU floating-point nondeterminism.
   so `grad_clip` tuning had no effect in Exp 2. Exp 3 fixes this via the `TunableTrainer`
   subclass that applies `self.grad_clip`.
 
-## Editing rules
+## How the split notebooks relate to the original
 
-- The split notebooks intentionally diverge from the master in a few sanctioned ways:
-  per-experiment `n_grid_points`/`noise_realizations`, a robust `L058.txt` loader (repo
-  copy or upload), `torch`/`numpy` + `TPESampler` seeding, and a `device` definition added
-  to Experiment 2 (the master relied on Experiment 1's cell setting it). Otherwise, do
-  **not** alter executable logic when refactoring — only split and copy.
-- Preserve existing cell outputs exactly; the one sanctioned exception is the
-  dataset-generation cell when its params are changed (Exp 1, Exp 2, and the Setup demo
-  grid have that one cell's stale output cleared, since it will be re-run).
-- Validate notebooks are valid JSON after any programmatic edit.
-- When editing notebook JSON via Python, run from a **script file** (not `python -c "..."`
-  in bash) — backticks in markdown get eaten by bash command substitution otherwise.
+- They differ from the original notebook in: per-experiment `n_grid_points`/`noise_realizations`,
+  a robust `L058.txt` loader (repo copy or upload), `torch`/`numpy` + `TPESampler` seeding, and a
+  `device` definition added to Experiment 2 (the original relied on Experiment 1's cell setting it).
+- The saved cell outputs are from the original runs. Exp 1, Exp 2 and the Setup demo grid
+  have their dataset-generation cell's output cleared, because its parameters changed.
+- When editing notebook JSON via Python, a script file works; `python -c "..."` in bash doesn't,
+  because backticks in markdown get eaten by command substitution.
